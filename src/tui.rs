@@ -177,14 +177,21 @@ const LABELS: [&str; 5] = [
     "Parameter JSON",
     "URL health check (opsional)",
 ];
-const MENU: [&str; 5] = [
+const MENU: [&str; 6] = [
     "Pengirim",
     "Konfigurasi",
     "Health check",
     "Pasang",
+    "Bantuan",
     "Keluar",
 ];
-const DEMO_MENU: [&str; 4] = ["Pengirim", "Konfigurasi", "Health check", "Keluar"];
+const DEMO_MENU: [&str; 5] = [
+    "Pengirim",
+    "Konfigurasi",
+    "Health check",
+    "Bantuan",
+    "Keluar",
+];
 
 struct Ui {
     view: View,
@@ -357,6 +364,12 @@ impl Ui {
             match key.code {
                 KeyCode::Up => self.menu = (self.menu + items.len() - 1) % items.len(),
                 KeyCode::Down | KeyCode::Tab => self.menu = (self.menu + 1) % items.len(),
+                KeyCode::Char('?') => {
+                    if let Some(index) = items.iter().position(|item| *item == "Bantuan") {
+                        self.menu = index;
+                    }
+                }
+                KeyCode::Esc if items[self.menu] == "Bantuan" => self.menu = 0,
                 KeyCode::Esc => return self.exit(),
                 KeyCode::Char(' ') if !self.stopping => self.confirm = Some(!self.view.running),
                 KeyCode::Enter => match items[self.menu] {
@@ -380,11 +393,11 @@ impl Ui {
                         });
                         self.health_job = Some(rx);
                     }
-                    "Health check" => {}
-                    _ => {
+                    "Pasang" => {
                         action("install", None)?;
                         self.notice = "Pemasangan selesai.".into();
                     }
+                    _ => {}
                 },
                 _ => {}
             }
@@ -535,9 +548,12 @@ impl Ui {
             "Pengirim nonaktif"
         };
         f.render_widget(
-            Paragraph::new(format!(" SO-Tools   /   {status}"))
-                .bold()
-                .cyan(),
+            Paragraph::new(format!(
+                " SO-Tools v{}   /   {status}",
+                env!("CARGO_PKG_VERSION")
+            ))
+            .bold()
+            .cyan(),
             head,
         );
         let body = self.draw_menu(f, body);
@@ -603,6 +619,22 @@ impl Ui {
                 button,
             );
             "Tab / Shift+Tab Pindah   Enter Pilih   Esc Batal"
+        } else if self.menu_items()[self.menu] == "Bantuan" {
+            let guide = concat!(
+                "↑ ↓ / Tab   Pilih menu.\n",
+                "Enter   Buka menu atau pilih file TSV.\n",
+                "Spasi   Aktifkan atau hentikan pengirim.\n",
+                "Y   Konfirmasi. N / Esc   Batalkan.\n",
+                "Konfigurasi   Isi endpoint, token, dan JSON saat pengirim OFF.\n",
+                "Health check   Tekan Enter untuk memeriksa layanan.",
+            );
+            f.render_widget(
+                Paragraph::new(guide)
+                    .wrap(Wrap { trim: false })
+                    .block(Block::bordered().title("Bantuan")),
+                body,
+            );
+            "Esc Kembali   ↑ ↓ Pilih menu"
         } else if self.menu_items()[self.menu] == "Health check" {
             let status = if self.view.health_url.is_empty() {
                 "Isi URL health check di Konfigurasi."
@@ -630,7 +662,7 @@ impl Ui {
                 List::new(rows).block(Block::bordered().title("Aktivitas langsung · UTC")),
                 body,
             );
-            "Spasi ON/OFF   ↑ ↓ Pilih   Enter Buka   Esc Keluar"
+            "? Bantuan   Spasi ON/OFF   ↑ ↓ Pilih   Enter Buka   Esc Keluar"
         };
         f.render_widget(
             Paragraph::new(match self.confirm {
@@ -761,6 +793,22 @@ mod tests {
                 .unwrap();
             assert_eq!(menu == activity, side_by_side);
             assert!(lines.iter().any(|row| row.contains("Pengirim [OFF]")));
+            assert!(lines[0].contains(concat!("SO-Tools v", env!("CARGO_PKG_VERSION"))));
+            let key = |code| Event::Key(KeyEvent::new(code, KeyModifiers::NONE));
+            ui.key(key(KeyCode::Char('?')))?;
+            assert_eq!(ui.menu_items()[ui.menu], "Bantuan");
+            ui.key(key(KeyCode::Enter))?;
+            terminal.draw(|f| ui.draw(f))?;
+            let guide_visible = terminal
+                .backend()
+                .buffer()
+                .content()
+                .chunks(width as usize)
+                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                .any(|line| line.contains("pilih file TSV"));
+            assert!(guide_visible);
+            assert!(!ui.key(key(KeyCode::Esc))?);
+            assert_eq!(ui.menu, 0);
         }
         Ok(())
     }

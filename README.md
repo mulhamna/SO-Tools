@@ -14,13 +14,10 @@ Cargo membangun aplikasi dari kode sumber.
 | ARM64 | `so-tools-arm64.exe` |
 
 PowerShell dapat memasang SO-Tools untuk akun Anda tanpa npm, Cargo, atau akses administrator.
-Setelah rilis pertama, jalankan perintah berikut pada PowerShell.
+Jalankan perintah berikut di PowerShell untuk mengunduh dan menjalankan installer dari rilis resmi.
 
 ```powershell
-$installer = Join-Path $env:TEMP 'so-tools-install.ps1'
-Invoke-WebRequest -UseBasicParsing 'https://github.com/mulhamna/SO-Tools/releases/latest/download/install.ps1' -OutFile $installer
-Unblock-File -LiteralPath $installer
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $installer
+& ([scriptblock]::Create(([Net.WebClient]::new().DownloadString('https://github.com/mulhamna/SO-Tools/releases/latest/download/install.ps1'))))
 ```
 
 Buka **SO-Tools** melalui menu Start. Installer memeriksa SHA-256 binary sebelum memasangnya.
@@ -32,7 +29,8 @@ Anda juga dapat menggunakan pengelola paket.
 | npm, Windows x86/x64/ARM64 | `npm install -g @mulham28/so-tools` | `so-tools` |
 | crates.io, dengan toolchain Rust dan compiler C | `cargo install so-tools --locked` | `so-tools` |
 
-Pada Windows, perintah aplikasi tanpa argumen membuka TUI. Untuk mencoba TUI dari repositori, jalankan `make tui`.
+Pada Windows, perintah aplikasi tanpa argumen membuka TUI. Header menampilkan versi aplikasi. Pilih **Bantuan** atau tekan **?** pada menu utama untuk melihat panduan.
+Untuk mencoba TUI dari repositori, jalankan `make tui`.
 Demo membuat file TSV sementara, menghasilkan pembacaan, dan menyediakan endpoint lokal untuk pengiriman serta pemeriksaan kesehatan.
 
 ## Pembaruan
