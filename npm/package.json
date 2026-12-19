@@ -1,0 +1,24 @@
+{
+  "name": "@mulham28/so-tools",
+  "version": "0.0.0",
+  "description": "Kirim data waktu dari file TSV ke endpoint HTTPS pada Windows x64",
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "bin": {
+    "so-tools": "./cli.cjs"
+  },
+  "files": [
+    "cli.cjs",
+    "so-tools.exe"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mulhamna/SO-Tools.git",
+    "directory": "npm"
+  },
+  "license": "MIT"
+}

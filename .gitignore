@@ -1,0 +1,9 @@
+/target/
+*.cursor
+*.cursor-*
+*.cursor.lock
+.env
+.DS_Store
+.claude/
+.forgeguard
+/.forgeguard/

@@ -1,0 +1,22 @@
+Project so_tools {
+  database_type: 'SQLite'
+}
+
+Table source {
+  id integer [pk, check: `id = 1`]
+  cursor text [not null, note: 'JSON berisi jalur file, URL tujuan, posisi baca, dan baris terakhir']
+}
+
+Table pending {
+  seq integer [pk]
+  line text [not null, note: 'Baris exporter yang menunggu konfirmasi API']
+}
+
+Table activity {
+  seq integer [pk]
+  stamp text [not null, default: `CURRENT_TIMESTAMP`]
+  passing text [not null]
+  location text [not null]
+  status text [not null]
+  Note: 'Riwayat lokal menyimpan 100 perubahan status terakhir per antrean.'
+}

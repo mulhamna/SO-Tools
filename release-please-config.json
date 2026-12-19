@@ -1,0 +1,12 @@
+{
+  "packages": {
+    ".": {
+      "release-type": "rust",
+      "initial-version": "1.0.0",
+      "include-component-in-tag": false,
+      "extra-files": [
+        { "type": "json", "path": "npm/package.json", "jsonpath": "$.version" }
+      ]
+    }
+  }
+}

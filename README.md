@@ -1,0 +1,97 @@
+# SO-Tools
+
+SO-Tools memantau file TSV, menyimpan pembacaan waktu dalam antrean SQLite, dan mengirim setiap pembacaan sebagai JSON ke endpoint HTTPS pilihan Anda.
+
+## Instalasi
+
+Pada Windows x64, PowerShell dapat memasang SO-Tools untuk akun Anda tanpa npm, Cargo, atau akses administrator.
+Setelah rilis pertama, jalankan perintah berikut pada PowerShell.
+
+```powershell
+$installer = Join-Path $env:TEMP 'so-tools-install.ps1'
+Invoke-WebRequest -UseBasicParsing 'https://github.com/mulhamna/SO-Tools/releases/latest/download/install.ps1' -OutFile $installer
+Unblock-File -LiteralPath $installer
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $installer
+```
+
+Buka **SO-Tools** melalui menu Start. Installer memeriksa SHA-256 binary sebelum memasangnya.
+Hentikan pengirim dan tutup TUI sebelum memperbarui aplikasi.
+
+Anda juga dapat menggunakan pengelola paket.
+
+| Distribusi | Perintah instalasi | Perintah aplikasi |
+| --- | --- | --- |
+| npm, Windows x64 | `npm install -g @mulham28/so-tools` | `so-tools` |
+| crates.io, dengan toolchain Rust dan compiler C | `cargo install so-tools --locked` | `so-tools` |
+
+Pada Windows, perintah aplikasi tanpa argumen membuka TUI. Untuk mencoba TUI dari repositori, jalankan `make tui`.
+Demo membuat file TSV sementara, menghasilkan pembacaan, dan menyediakan endpoint lokal untuk pengiriman serta pemeriksaan kesehatan.
+
+## Format data
+
+Gunakan file UTF-8 tanpa header. Pisahkan empat kolom dengan tab, sesuai urutan ID pembacaan, ID chip, lokasi, dan waktu RFC 3339.
+
+```text
+p-001	chip-42	finish	2026-01-15T08:30:00Z
+```
+
+Dengan konfigurasi bawaan `{}`, endpoint menerima satu permintaan POST per pembacaan dengan token Bearer dan isi berikut.
+
+```json
+{"id":"p-001","chip":"chip-42","location":"finish","at":"2026-01-15T08:30:00Z"}
+```
+
+Gunakan `names` untuk mengganti nama kolom JSON. Gunakan `extra` untuk menambahkan parameter tetap.
+Misalnya, `{"names":{"chip":"tag_id"},"extra":{"device_id":"reader-1"}}` mengirim ID chip sebagai `tag_id` dan menambahkan `device_id`.
+
+## Konfigurasi dan operasi pada Windows
+
+Jika Anda menggunakan npm atau Cargo, pilih **Pasang** sekali untuk menyiapkan pengirim latar belakang.
+
+1. Buka **Konfigurasi** pada sidebar.
+2. Tekan **Enter** pada **File TSV** untuk memilih file.
+3. Isi URL endpoint, token Bearer, dan parameter JSON.
+4. Isi URL health check jika layanan menyediakan endpoint pemeriksaan.
+5. Gunakan **Tab** untuk memilih **Simpan**.
+6. Tekan **Enter** untuk menyimpan konfigurasi.
+7. Tekan **Spasi** pada menu utama untuk membuka konfirmasi pengiriman.
+8. Tekan **Y** untuk mengaktifkan pengirim.
+
+Panel aktivitas menampilkan waktu UTC, ID pembacaan, lokasi, dan hasil pengiriman. Pilih **Health check** lalu tekan **Enter** untuk memeriksa layanan.
+Pemeriksaan menggunakan GET tanpa token Bearer dan menampilkan status HTTP serta waktu respons. Respons 2xx menandakan layanan sehat.
+
+Pengirim tetap berjalan setelah Anda menutup TUI. Buka kembali aplikasi untuk melihat aktivitas.
+Tekan **Spasi**, lalu **Y**, untuk menghentikan pengirim. Tekan **N** atau **Esc** untuk membatalkan konfirmasi.
+Menu **Pasang** membuat pintasan pada menu Start. Setelah Windows memulai ulang, aktifkan kembali pengirim.
+
+Windows menyimpan konfigurasi, antrean, dan `sender.log` dalam `%LOCALAPPDATA%\SO-Tools`. DPAPI melindungi token untuk akun Windows Anda.
+Hentikan pengirim sebelum menyunting konfigurasi. Masukkan kembali token saat menyimpan perubahan.
+Perubahan parameter juga berlaku untuk pembacaan yang masih menunggu pada pasangan file dan endpoint tersebut.
+Pengirim mencoba kembali permintaan yang gagal. Gunakan ID pembacaan untuk menangani pengiriman berulang pada endpoint.
+
+## Penggunaan CLI
+
+Tetapkan `INGEST_URL` dan `SENDER_TOKEN` pada lingkungan proses. Untuk menyesuaikan JSON, tetapkan `SO_TOOLS_PAYLOAD`.
+Gunakan satu file state untuk setiap pasangan TSV dan endpoint.
+
+```sh
+so-tools export.tsv sender.cursor
+```
+
+## Pengembangan dan rilis
+
+Jalankan `make test` untuk menguji pengirim. Jalankan `make build` untuk membangun binary rilis.
+
+Aktifkan izin GitHub Actions untuk membuat pull request pada pengaturan repositori.
+Untuk menyiapkan rilis, buka **Actions → Release Please → Run workflow** dan pilih cabang `main`.
+Release Please membaca Conventional Commits dan membuka atau memperbarui pull request rilis.
+Pull request rilis pertama menargetkan `1.0.0`. Tinjau versi Cargo, versi npm, dan changelog sebelum menggabungkannya.
+Setelah pengelola menggabungkan pull request rilis, workflow `binary.yml` menguji Windows dan mengunggah binary, installer, serta paket npm ke GitHub Releases.
+
+Untuk publikasi awal versi `0.0.0`, gunakan akun pengelola registry.
+Jalankan `cargo publish --locked` dari sumber rilis.
+Untuk npm, jalankan `npm publish ./mulham28-so-tools-0.0.0.tgz --access public` dengan arsip dari rilis.
+
+Setelah publikasi awal, daftarkan GitHub Actions sebagai trusted publisher pada kedua registry.
+Gunakan pemilik `mulhamna`, repositori `SO-Tools`, dan workflow `binary.yml`.
+Rilis berikutnya menggunakan OIDC untuk publikasi.
