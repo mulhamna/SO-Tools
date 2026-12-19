@@ -31,6 +31,7 @@ jobs:
       - run: cargo test --locked --target ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Check Windows menu
+        timeout-minutes: 3
         shell: powershell
         run: |
           $errors = $null

@@ -60,12 +60,19 @@ function Start-Sender {
     $state = Get-StatePath $cfg
     [IO.File]::Delete($stopFile)
     $env:SO_TOOLS_STOP = $stopFile
+    $env:SO_TOOLS_WORKER_LOG = Join-Path $root 'sender.log'
     $env:SO_TOOLS_PAYLOAD = $cfg.Payload
     $env:INGEST_URL = $cfg.Endpoint
     $env:SENDER_TOKEN = [Net.NetworkCredential]::new('', $cfg.Token).Password
     try {
         $arguments = '"{0}" "{1}"' -f $cfg.File, $state
-        $process = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $root 'sender.stdout.log') -RedirectStandardError (Join-Path $root 'sender.log')
+        # Launch independently of the menu's redirected standard handles.
+        $info = New-Object Diagnostics.ProcessStartInfo
+        $info.FileName = $exe
+        $info.Arguments = $arguments
+        $info.UseShellExecute = $true
+        $info.WindowStyle = 'Hidden'
+        $process = [Diagnostics.Process]::Start($info)
     } finally { Remove-Item Env:SENDER_TOKEN }
     for ($i = 0; $i -lt 100; $i++) {
         if ($process.HasExited) { throw "Pengirim berhenti. Periksa $root\sender.log." }

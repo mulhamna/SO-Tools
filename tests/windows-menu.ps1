@@ -9,6 +9,7 @@ Copy-Item -LiteralPath $env:SO_TOOLS_BINARY -Destination $root
 $file = Join-Path $root 'exp ort.tsv'
 [IO.File]::WriteAllText($file, '')
 function Invoke-Action([string]$Action, [string]$Body = '') {
+    Write-Host "Menguji tindakan $Action"
     $env:SO_TOOLS_ACTION = $Action
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = 'powershell.exe'
@@ -23,8 +24,13 @@ function Invoke-Action([string]$Action, [string]$Body = '') {
         $stream = $process.StandardInput.BaseStream
         $stream.Write($bytes, 0, $bytes.Length)
         $stream.Close()
-        $result = $process.StandardOutput.ReadToEnd()
-        $process.WaitForExit()
+        $output = $process.StandardOutput.ReadToEndAsync()
+        if (!$process.WaitForExit(30000)) {
+            $process.Kill()
+            throw "Proses menu melewati batas 30 detik pada tindakan $Action."
+        }
+        if (!$output.Wait(5000)) { throw "Output menu masih terbuka setelah tindakan $Action." }
+        $result = $output.Result
         if ($process.ExitCode) { throw "Operasi $Action gagal." }
         if ($result) { $result }
     } finally { $process.Dispose() }

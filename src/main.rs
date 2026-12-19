@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     env,
     fs::{self, File},
-    io::{self, BufRead, BufReader, Read, Seek, SeekFrom},
+    io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     thread,
     time::Duration,
@@ -238,6 +238,18 @@ fn worker_lock(stop: &Path) -> io::Result<File> {
 }
 
 fn main() -> Result<(), Error> {
+    if let Some(path) = env::var_os("SO_TOOLS_WORKER_LOG") {
+        let mut log = File::create(path)?;
+        let result = run(&mut log);
+        if let Err(error) = &result {
+            writeln!(log, "{error}")?;
+        }
+        return result;
+    }
+    run(&mut io::stderr())
+}
+
+fn run(log: &mut impl Write) -> Result<(), Error> {
     if env::args_os().len() == 2 {
         match env::args_os().nth(1).as_deref().and_then(|s| s.to_str()) {
             Some("update") => return update::run(),
@@ -324,13 +336,13 @@ fn main() -> Result<(), Error> {
             continue;
         }
         if let Err(e) = captured {
-            eprintln!("Pembacaan tertunda pada offset {}: {e}", cursor.offset)
+            let _ = writeln!(log, "Pembacaan tertunda pada offset {}: {e}", cursor.offset);
         }
         let delay = match delivered {
             Ok(true) => 0,
             Ok(false) => 1,
             Err(e) => {
-                eprintln!("Pengiriman tertunda: {e}");
+                let _ = writeln!(log, "Pengiriman tertunda: {e}");
                 5
             }
         };
