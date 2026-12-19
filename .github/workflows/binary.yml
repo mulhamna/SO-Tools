@@ -10,13 +10,26 @@ env:
   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
 jobs:
   windows:
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+            asset: so-tools.exe
+          - target: i686-pc-windows-msvc
+            runner: windows-latest
+            asset: so-tools-x86.exe
+          - target: aarch64-pc-windows-msvc
+            runner: windows-11-arm
+            asset: so-tools-arm64.exe
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - run: cargo test --locked
-      - run: cargo build --release --locked
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo test --locked --target ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Check Windows menu
         shell: powershell
         run: |
@@ -28,7 +41,23 @@ jobs:
           [void][Management.Automation.Language.Parser]::ParseFile(
             "$pwd/install.ps1", [ref]$tokens, [ref]$errors)
           if ($errors.Count) { throw ($errors -join [Environment]::NewLine) }
-          .\tests\windows-menu.ps1
+          .\tests\windows-menu.ps1 -Binary target/${{ matrix.target }}/release/so-tools.exe
+      - run: Copy-Item target/${{ matrix.target }}/release/so-tools.exe ${{ matrix.asset }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.target }}
+          path: ${{ matrix.asset }}
+
+  package:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: windows-*
+          path: npm
+          merge-multiple: true
       - name: Package distributions
         shell: pwsh
         run: |
@@ -38,19 +67,21 @@ jobs:
           if ($env:RELEASE_TAG -and $env:RELEASE_TAG -ne "v$($crate.version)") { throw 'Tag berbeda dari versi paket.' }
           cargo package --locked
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Copy-Item target/release/so-tools.exe npm/
+          foreach ($file in $npm.files) {
+            if (!(Test-Path -LiteralPath "npm/$file" -PathType Leaf)) { throw "Paket kehilangan $file" }
+          }
           Copy-Item README.md,LICENSE npm/
           npm pack ./npm
       - uses: actions/upload-artifact@v4
         with:
-          name: so-tools-windows-x64
+          name: distributions
           path: |
-            target/release/so-tools.exe
+            npm/*.exe
             target/package/*.crate
             *.tgz
 
   assets:
-    needs: windows
+    needs: package
     if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -61,9 +92,9 @@ jobs:
           ref: ${{ github.ref_name }}
       - uses: actions/download-artifact@v4
         with:
-          name: so-tools-windows-x64
+          name: distributions
           path: dist
-      - run: gh release upload "$TAG" dist/target/release/so-tools.exe dist/*.tgz install.ps1 --clobber
+      - run: gh release upload "$TAG" dist/npm/*.exe dist/*.tgz install.ps1 --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -95,7 +126,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: so-tools-windows-x64
+          name: distributions
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

@@ -4,10 +4,16 @@ SO-Tools memantau file TSV, menyimpan pembacaan waktu dalam antrean SQLite, dan 
 
 ## Instalasi
 
-Workflow rilis membangun `so-tools.exe` untuk Windows x64 (Intel atau AMD 64-bit). Paket npm menyertakan binary tersebut.
-Proyek belum menyediakan binary Windows x86 (32-bit) atau ARM64. Cargo membangun aplikasi dari kode sumber.
+Installer PowerShell memilih binary sesuai arsitektur Windows. Paket npm memilih binary sesuai arsitektur Node.js.
+Cargo membangun aplikasi dari kode sumber.
 
-PowerShell dapat memasang SO-Tools pada Windows x64 untuk akun Anda tanpa npm, Cargo, atau akses administrator.
+| Arsitektur Windows | Binary pada GitHub Releases |
+| --- | --- |
+| x86 (32-bit) | `so-tools-x86.exe` |
+| x64 (Intel atau AMD 64-bit) | `so-tools.exe` |
+| ARM64 | `so-tools-arm64.exe` |
+
+PowerShell dapat memasang SO-Tools untuk akun Anda tanpa npm, Cargo, atau akses administrator.
 Setelah rilis pertama, jalankan perintah berikut pada PowerShell.
 
 ```powershell
@@ -23,7 +29,7 @@ Anda juga dapat menggunakan pengelola paket.
 
 | Distribusi | Perintah instalasi | Perintah aplikasi |
 | --- | --- | --- |
-| npm, Windows x64 | `npm install -g @mulham28/so-tools` | `so-tools` |
+| npm, Windows x86/x64/ARM64 | `npm install -g @mulham28/so-tools` | `so-tools` |
 | crates.io, dengan toolchain Rust dan compiler C | `cargo install so-tools --locked` | `so-tools` |
 
 Pada Windows, perintah aplikasi tanpa argumen membuka TUI. Untuk mencoba TUI dari repositori, jalankan `make tui`.

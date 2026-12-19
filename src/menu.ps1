@@ -85,11 +85,11 @@ try {
             $view = @{running=$running; file=''; endpoint=''; payload='{}'; health_url=''; state=''}
             if (Test-Path -LiteralPath $settings) {
                 $cfg = Import-Clixml -LiteralPath $settings
-                $view.file = $cfg.File
+                $view.file = [string]$cfg.File
                 $view.state = Get-StatePath $cfg
-                $view.endpoint = $cfg.Endpoint
+                $view.endpoint = [string]$cfg.Endpoint
                 $view.health_url = [string]$cfg.HealthUrl
-                $view.payload = $cfg.Payload
+                $view.payload = [string]$cfg.Payload
             }
             $view | ConvertTo-Json -Compress
         }

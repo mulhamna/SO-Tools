@@ -1,9 +1,10 @@
 # Exercise the foreground menu and its detached worker in a disposable user profile.
+param([string]$Binary = 'target/release/so-tools.exe')
 $ErrorActionPreference = 'Stop'
 $env:LOCALAPPDATA = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 $root = Join-Path $env:LOCALAPPDATA 'SO-Tools'
 [IO.Directory]::CreateDirectory($root) | Out-Null
-$env:SO_TOOLS_BINARY = (Resolve-Path target/release/so-tools.exe).Path
+$env:SO_TOOLS_BINARY = (Resolve-Path -LiteralPath $Binary).Path
 Copy-Item -LiteralPath $env:SO_TOOLS_BINARY -Destination $root
 $file = Join-Path $root 'exp ort.tsv'
 [IO.File]::WriteAllText($file, '')
@@ -15,6 +16,7 @@ function Invoke-Action([string]$Action, [string]$Body = '') {
     $info.UseShellExecute = $false
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = $true
+    $info.StandardOutputEncoding = [Text.Encoding]::UTF8
     $process = [Diagnostics.Process]::Start($info)
     try {
         $bytes = [Text.Encoding]::UTF8.GetBytes($Body)
@@ -33,7 +35,19 @@ foreach ($payload in '{}', '{"names":{"chip":"tag_id"},"extra":{"device_id":"fin
     if ($payload -ne '{}') { $form.health_url = 'http://127.0.0.1:48150/health' }
     Invoke-Action save ($form | ConvertTo-Json -Compress)
     $view = Invoke-Action status | ConvertFrom-Json
-    if ($view.payload -cne $payload -or $view.file -ne $file -or $view.token -or $view.health_url -ne [string]$form.health_url) { throw 'Konfigurasi berbeda.' }
+    $expected = @{
+        file = (Get-Item -LiteralPath $file).FullName
+        endpoint = $endpoint
+        health_url = [string]$form.health_url
+        payload = $payload
+    }
+    foreach ($key in $expected.Keys) {
+        $actual = $view.$key
+        if ($actual -isnot [string] -or $actual -cne $expected[$key]) {
+            throw "Status berbeda pada '$key'. Harapan: '$($expected[$key])'. Hasil: '$actual'."
+        }
+    }
+    if ($view.PSObject.Properties['token']) { throw 'Status memuat token.' }
 }
 try {
     Invoke-Action start

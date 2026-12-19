@@ -1,9 +1,14 @@
 $ErrorActionPreference = 'Stop'
 $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
-if ($arch -ne 'AMD64') { throw 'Installer ini memerlukan Windows x64.' }
+$assetName = switch ($arch) {
+    'AMD64' { 'so-tools.exe' }
+    'x86'   { 'so-tools-x86.exe' }
+    'ARM64' { 'so-tools-arm64.exe' }
+    default { throw "Arsitektur Windows tidak didukung: $arch" }
+}
 
 $release = Invoke-RestMethod 'https://api.github.com/repos/mulhamna/SO-Tools/releases/latest'
-$asset = $release.assets | Where-Object name -eq 'so-tools.exe'
+$asset = $release.assets | Where-Object name -eq $assetName
 if ($asset.digest -notmatch '^sha256:[0-9a-f]{64}$') { throw 'Rilis belum menyediakan binary dengan checksum SHA-256.' }
 
 $root = Join-Path $env:LOCALAPPDATA 'SO-Tools'
