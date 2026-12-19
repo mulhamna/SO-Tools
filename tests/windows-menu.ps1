@@ -9,8 +9,23 @@ $file = Join-Path $root 'exp ort.tsv'
 [IO.File]::WriteAllText($file, '')
 function Invoke-Action([string]$Action, [string]$Body = '') {
     $env:SO_TOOLS_ACTION = $Action
-    $Body | powershell.exe -NoProfile -NonInteractive -File "$PSScriptRoot/../src/menu.ps1"
-    if ($LASTEXITCODE) { throw "Operasi $Action gagal." }
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = 'powershell.exe'
+    $info.Arguments = '-NoProfile -NonInteractive -File "{0}/../src/menu.ps1"' -f $PSScriptRoot
+    $info.UseShellExecute = $false
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $process = [Diagnostics.Process]::Start($info)
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes($Body)
+        $stream = $process.StandardInput.BaseStream
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Close()
+        $result = $process.StandardOutput.ReadToEnd()
+        $process.WaitForExit()
+        if ($process.ExitCode) { throw "Operasi $Action gagal." }
+        if ($result) { $result }
+    } finally { $process.Dispose() }
 }
 $endpoint = 'http://127.0.0.1:48150/demo'
 foreach ($payload in '{}', '{"names":{"chip":"tag_id"},"extra":{"device_id":"finish"}}') {

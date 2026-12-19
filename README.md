@@ -4,7 +4,10 @@ SO-Tools memantau file TSV, menyimpan pembacaan waktu dalam antrean SQLite, dan 
 
 ## Instalasi
 
-Pada Windows x64, PowerShell dapat memasang SO-Tools untuk akun Anda tanpa npm, Cargo, atau akses administrator.
+Workflow rilis membangun `so-tools.exe` untuk Windows x64 (Intel atau AMD 64-bit). Paket npm menyertakan binary tersebut.
+Proyek belum menyediakan binary Windows x86 (32-bit) atau ARM64. Cargo membangun aplikasi dari kode sumber.
+
+PowerShell dapat memasang SO-Tools pada Windows x64 untuk akun Anda tanpa npm, Cargo, atau akses administrator.
 Setelah rilis pertama, jalankan perintah berikut pada PowerShell.
 
 ```powershell
@@ -15,7 +18,6 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $installer
 ```
 
 Buka **SO-Tools** melalui menu Start. Installer memeriksa SHA-256 binary sebelum memasangnya.
-Hentikan pengirim dan tutup TUI sebelum memperbarui aplikasi.
 
 Anda juga dapat menggunakan pengelola paket.
 
@@ -26,6 +28,25 @@ Anda juga dapat menggunakan pengelola paket.
 
 Pada Windows, perintah aplikasi tanpa argumen membuka TUI. Untuk mencoba TUI dari repositori, jalankan `make tui`.
 Demo membuat file TSV sementara, menghasilkan pembacaan, dan menyediakan endpoint lokal untuk pengiriman serta pemeriksaan kesehatan.
+
+## Pembaruan
+
+Pada Windows, hentikan pengirim melalui TUI sebelum memperbarui aplikasi. Tunggu hingga status menunjukkan **OFF**, lalu tutup TUI.
+Jalankan `so-tools update` dari terminal instalasi Anda.
+Perintah ini memakai npm untuk paket global, Cargo untuk instalasi Cargo, atau GitHub Releases untuk installer Windows.
+Untuk Cargo dan installer pada Windows, jendela PowerShell menampilkan hasil pembaruan.
+Setelah menggunakan installer, buka terminal baru agar Windows mengenali perintah `so-tools`.
+
+Untuk versi lama yang belum mengenali `update`, gunakan cara manual berikut.
+
+| Instalasi awal | Cara memperbarui | Cara membuka versi baru pada Windows |
+| --- | --- | --- |
+| npm | Jalankan `npm install -g @mulham28/so-tools@latest`. | Jalankan `so-tools` dari terminal, lalu pilih **Pasang**. |
+| crates.io | Jalankan `cargo install so-tools --locked`. Cargo memeriksa versi terbaru. | Jalankan `so-tools` dari terminal, lalu pilih **Pasang**. |
+| Skrip PowerShell | Ulangi perintah PowerShell pada bagian [Instalasi](#instalasi) untuk mengambil rilis GitHub terbaru. | Buka **SO-Tools** melalui menu Start. |
+
+Untuk npm dan Cargo, menu **Pasang** menyalin binary terbaru ke lokasi pengirim latar belakang.
+Konfigurasi dan antrean tetap tersimpan. Aktifkan kembali pengirim jika Anda ingin melanjutkan pengiriman.
 
 ## Format data
 

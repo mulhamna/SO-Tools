@@ -70,6 +70,18 @@ fn action(name: &str, body: Option<&serde_json::Value>) -> Result<Vec<u8>, Error
     Ok(result.stdout)
 }
 
+#[cfg(windows)]
+pub fn refresh_installed() -> Result<(), Error> {
+    let root = std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA kosong")?;
+    if PathBuf::from(root)
+        .join("SO-Tools/so-tools.exe")
+        .try_exists()?
+    {
+        action("install", None)?;
+    }
+    Ok(())
+}
+
 #[cfg(not(windows))]
 fn action(_: &str, _: Option<&serde_json::Value>) -> Result<Vec<u8>, Error> {
     Err("Kontrol pengirim tersedia pada Windows.".into())

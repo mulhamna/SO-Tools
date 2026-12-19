@@ -30,7 +30,8 @@ function Install-Sender {
 }
 
 function Set-Configuration {
-    $form = [Console]::In.ReadToEnd() | ConvertFrom-Json
+    $reader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.Encoding]::UTF8, $true)
+    try { $form = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
     $file = Get-Item -LiteralPath $form.file
     if ($file -isnot [IO.FileInfo]) { throw 'Pilih file ekspor.' }
     $token = ConvertTo-SecureString -String $form.token -AsPlainText -Force

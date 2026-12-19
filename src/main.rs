@@ -1,5 +1,6 @@
 mod demo;
 mod tui;
+mod update;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -237,6 +238,14 @@ fn worker_lock(stop: &Path) -> io::Result<File> {
 }
 
 fn main() -> Result<(), Error> {
+    if env::args_os().len() == 2 {
+        match env::args_os().nth(1).as_deref().and_then(|s| s.to_str()) {
+            Some("update") => return update::run(),
+            #[cfg(windows)]
+            Some("--refresh-installed") => return tui::refresh_installed(),
+            _ => {}
+        }
+    }
     if env::args_os().len() == 2
         && env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--demo-tui"))
     {

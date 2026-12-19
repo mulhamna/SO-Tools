@@ -29,4 +29,9 @@ $linkPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'SO-Tools.lnk'
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut($linkPath)
 $link.TargetPath = $exe
 $link.Save()
-Write-Host 'Buka SO-Tools melalui menu Start.'
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+if (($userPath -split ';') -notcontains $root) {
+    $entries = @($userPath, $root) | Where-Object { $_ }
+    [Environment]::SetEnvironmentVariable('Path', ($entries -join ';'), 'User')
+}
+Write-Host 'Buka SO-Tools melalui menu Start atau jalankan so-tools dari terminal baru.'
