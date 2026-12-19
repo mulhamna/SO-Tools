@@ -109,10 +109,11 @@ so-tools export.tsv sender.cursor
 
 Jalankan `make test` untuk menguji pengirim. Jalankan `make build` untuk membangun binary rilis.
 
-Aktifkan izin GitHub Actions untuk membuat pull request pada pengaturan repositori.
+Simpan fine-grained PAT milik akun GitHub `mulhamna` sebagai secret Actions `RELEASE_PLEASE_TOKEN`.
+Batasi token ke repositori ini dengan izin baca dan tulis untuk Contents, Pull requests, dan Issues.
 Untuk menyiapkan rilis, buka **Actions → Release Please → Run workflow** dan pilih cabang `main`.
 Release Please membaca Conventional Commits dan membuka atau memperbarui pull request rilis.
-Pull request rilis pertama menargetkan `1.0.0`. Tinjau versi Cargo, versi npm, dan changelog sebelum menggabungkannya.
+Pengaturan `release-as` menetapkan versi pertama ke `1.0.0`. Hapus properti tersebut setelah rilis pertama agar Conventional Commits menentukan versi berikutnya. Tinjau versi Cargo, versi npm, dan changelog sebelum menggabungkannya.
 Setelah pengelola menggabungkan pull request rilis, workflow `binary.yml` menguji Windows dan mengunggah binary, installer, serta paket npm ke GitHub Releases.
 
 Untuk publikasi awal versi `0.0.0`, gunakan akun pengelola registry.

@@ -19,14 +19,23 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
-      issues: write
+      contents: read
       actions: write
     steps:
+      - name: Verify release account
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Tambahkan secret RELEASE_PLEASE_TOKEN untuk akun mulhamna."
+            exit 1
+          fi
+          test "$(gh api user --jq .login)" = "mulhamna"
+
       - id: release
         uses: googleapis/release-please-action@v4
         with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           target-branch: main
           skip-github-release: ${{ github.event_name == 'workflow_dispatch' }}
           skip-github-pull-request: ${{ github.event_name == 'pull_request' }}
