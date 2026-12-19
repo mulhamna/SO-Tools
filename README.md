@@ -113,7 +113,16 @@ Simpan fine-grained PAT milik akun GitHub `mulhamna` sebagai secret Actions `REL
 Batasi token ke repositori ini dengan izin baca dan tulis untuk Contents, Pull requests, dan Issues.
 Untuk menyiapkan rilis, buka **Actions → Release Please → Run workflow** dan pilih cabang `main`.
 Release Please membaca Conventional Commits dan membuka atau memperbarui pull request rilis.
-Pengaturan `release-as` menetapkan versi pertama ke `1.0.0`. Hapus properti tersebut setelah rilis pertama agar Conventional Commits menentukan versi berikutnya. Tinjau versi Cargo, versi npm, dan changelog sebelum menggabungkannya.
+Release Please memilih kenaikan terbesar dari commit pada `main` sejak rilis terakhir.
+
+| Contoh commit | Kenaikan | Contoh dari `1.0.0` |
+| --- | --- | --- |
+| `fix: perbaiki pembacaan TSV` | Patch | `1.0.1` |
+| `feat: tambahkan filter lokasi` | Minor | `1.1.0` |
+| `feat!: ubah format payload` | Mayor | `2.0.0` |
+
+Footer `BREAKING CHANGE: <penjelasan>` juga menandai kenaikan mayor.
+Tinjau versi Cargo, versi npm, dan changelog sebelum menggabungkan pull request rilis.
 Setelah pengelola menggabungkan pull request rilis, workflow `binary.yml` menguji Windows dan mengunggah binary, installer, serta paket npm ke GitHub Releases.
 
 Untuk publikasi awal versi `0.0.0`, gunakan akun pengelola registry.
